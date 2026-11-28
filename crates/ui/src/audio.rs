@@ -556,7 +556,7 @@ mod tests {
 		};
 		let frame = |audio: &mut AudioUi, events: Vec<egui::Event>| {
 			let mut card = egui::Rect::NOTHING;
-			ctx.run_ui(
+			let output = ctx.run_ui(
 				egui::RawInput {
 					screen_rect: Some(egui::Rect::from_min_size(
 						egui::Pos2::ZERO,
@@ -566,14 +566,29 @@ mod tests {
 					..Default::default()
 				},
 				|ui| card = audio.show(ui, &message, &file).rect,
-			)
-			.drop_without_applying_deltas();
-			card
+			);
+			let mut time_left = None;
+			let mut stack: Vec<&egui::Shape> = output.shapes.iter().map(|c| &c.shape).collect();
+			while let Some(shape) = stack.pop() {
+				match shape {
+					egui::Shape::Text(text) => {
+						time_left =
+							Some(time_left.map_or(text.pos.x, |prev: f32| prev.min(text.pos.x)));
+					}
+					egui::Shape::Vec(shapes) => stack.extend(shapes.iter()),
+					_ => {}
+				}
+			}
+			output.drop_without_applying_deltas();
+			(card, time_left)
 		};
-		let card = frame(&mut audio, Vec::new());
-		// Border plus padding, then the 32-point play button and row spacing.
-		let (left, right) = (card.left() + 55.0, card.right() - 13.0);
-		let at = |fraction: f32| egui::pos2(left + (right - left) * fraction, card.top() + 29.0);
+		let (card, time_left) = frame(&mut audio, Vec::new());
+		// Border (1) + padding (12) + play button (34) + spacing (10), ending before the inline timestamp.
+		let (left, right) = (
+			card.left() + 57.0,
+			time_left.map_or(card.right() - 51.0, |x| x - 10.0),
+		);
+		let at = |fraction: f32| egui::pos2(left + (right - left) * fraction, card.center().y);
 		let button = |pos, pressed| egui::Event::PointerButton {
 			pos,
 			button: egui::PointerButton::Primary,
