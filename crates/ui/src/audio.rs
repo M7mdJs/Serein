@@ -571,7 +571,9 @@ mod tests {
 			let mut stack: Vec<&egui::Shape> = output.shapes.iter().map(|c| &c.shape).collect();
 			while let Some(shape) = stack.pop() {
 				match shape {
-					egui::Shape::Text(text) => {
+					egui::Shape::Text(text)
+						if text.galley.job.text.contains(':') && text.pos.x > card.center().x =>
+					{
 						time_left =
 							Some(time_left.map_or(text.pos.x, |prev: f32| prev.min(text.pos.x)));
 					}
@@ -588,7 +590,7 @@ mod tests {
 			card.left() + 57.0,
 			time_left.map_or(card.right() - 51.0, |x| x - 10.0),
 		);
-		let at = |fraction: f32| egui::pos2(left + (right - left) * fraction, card.center().y);
+		let at = |fraction: f32| egui::pos2(left + (right - left) * fraction, card.top() + 26.0);
 		let button = |pos, pressed| egui::Event::PointerButton {
 			pos,
 			button: egui::PointerButton::Primary,
