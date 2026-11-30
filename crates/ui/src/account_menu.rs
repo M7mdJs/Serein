@@ -569,6 +569,10 @@ impl MessagingUi {
 					let bg_rect = ui.max_rect().expand(12.0);
 					self.avatars
 						.paint_nameplate(ui, user, bg_rect, 8, false, false, state.demo);
+					// The card is tall, so the nameplate's own scrim fades out before the text ends.
+					ui.painter()
+						.with_clip_rect(bg_rect.intersect(ui.clip_rect()))
+						.rect_filled(bg_rect, 8, colors.base.gamma_multiply(0.6));
 				}
 				ui.spacing_mut().item_spacing.y = 2.0;
 				let profile = state.own_profile.data.as_ref();
@@ -672,7 +676,8 @@ impl MessagingUi {
 						.button(crate::i18n::translate(
 							"account-menu-account-identity-card-reload-profile",
 						))
-						.clicked() && let Some(command) = state.load_own_profile()
+						.clicked()
+						&& let Some(command) = state.load_own_profile()
 					{
 						commands.push(command);
 					}
