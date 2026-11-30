@@ -1278,6 +1278,56 @@ impl MessagingUi {
 																spot.channel.id,
 															));
 														}
+
+														// The people in the room: avatars, then their names, with a count for a bigger crowd.
+														ui.add_space(6.0);
+														ui.horizontal(|ui| {
+															ui.spacing_mut().item_spacing.x = 4.0;
+															let mut names = Vec::new();
+															for roster in &spot.shown {
+																let (member, name) = if roster
+																	.participant
+																	.user
+																	== entry.user.id
+																{
+																	(
+																		Some(entry.user),
+																		state.user_display_name(
+																			entry.user,
+																		),
+																	)
+																} else {
+																	crate::voice::resolve_member(
+																		state, roster,
+																	)
+																};
+																names.push(name);
+																if let Some(member) = member {
+																	self.avatars.show_quiet(
+																		ui, member, 22.0,
+																		state.demo,
+																	);
+																}
+															}
+															let more = spot
+																.count
+																.saturating_sub(spot.shown.len());
+															let mut label = names.join(", ");
+															if more > 0 {
+																label
+																	.push_str(&format!(" +{more}"));
+															}
+															let max_w =
+																ui.available_width().max(24.0);
+															composer_text::singleline_label(
+																ui,
+																&label,
+																egui::FontId::proportional(11.5),
+																colors.muted,
+																max_w,
+																egui::Sense::hover(),
+															);
+														});
 													}
 												});
 										}

@@ -190,6 +190,8 @@ impl MessagingUi {
 			.frame(
 				egui::Frame::popup(&anchor.ctx.style_of(anchor.ctx.theme()))
 					.fill(colors.raised)
+					.shadow(egui::Shadow::NONE)
+					.stroke(egui::Stroke::new(1.0, colors.border))
 					.inner_margin(0)
 					.corner_radius(10),
 			)
