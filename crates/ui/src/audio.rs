@@ -26,6 +26,9 @@ pub struct AudioUi {
 	pub command: Option<AudioCommand>,
 	pub seen: bool,
 	pub volume: f32,
+	/// Where the voice waveform was last laid out, so tests click the real bounds.
+	#[cfg(test)]
+	pub waveform_rect: Option<egui::Rect>,
 }
 impl Default for AudioUi {
 	fn default() -> Self {
@@ -37,6 +40,8 @@ impl Default for AudioUi {
 			command: None,
 			seen: false,
 			volume: 1.0,
+			#[cfg(test)]
+			waveform_rect: None,
 		}
 	}
 }
@@ -241,14 +246,19 @@ impl AudioUi {
 									.monospace()
 									.color(colors.muted),
 							);
-							if waveform(
+							let (seeked, _bounds) = waveform(
 								ui,
 								&attachment.waveform,
 								&mut position,
 								duration,
 								can_seek,
 								&colors,
-							) {
+							);
+							#[cfg(test)]
+							{
+								self.waveform_rect = Some(_bounds);
+							}
+							if seeked {
 								self.command = Some(AudioCommand::Seek(position));
 							}
 						});
@@ -354,7 +364,7 @@ fn waveform(
 	duration: f64,
 	enabled: bool,
 	colors: &crate::design::Palette,
-) -> bool {
+) -> (bool, egui::Rect) {
 	let enabled = enabled && ui.is_enabled();
 	let (rect, response) = ui.allocate_exact_size(
 		egui::vec2(ui.available_width().max(1.0), 32.0),
@@ -431,7 +441,7 @@ fn waveform(
 		)
 	});
 	response.on_hover_text(crate::i18n::translate("audio-waveform-seek-voice-message"));
-	seek && *position != before
+	(seek && *position != before, rect)
 }
 
 fn timestamp(seconds: f64) -> String {
@@ -555,8 +565,7 @@ mod tests {
 			..Default::default()
 		};
 		let frame = |audio: &mut AudioUi, events: Vec<egui::Event>| {
-			let mut card = egui::Rect::NOTHING;
-			let output = ctx.run_ui(
+			ctx.run_ui(
 				egui::RawInput {
 					screen_rect: Some(egui::Rect::from_min_size(
 						egui::Pos2::ZERO,
@@ -565,32 +574,19 @@ mod tests {
 					events,
 					..Default::default()
 				},
-				|ui| card = audio.show(ui, &message, &file).rect,
-			);
-			let mut time_left = None;
-			let mut stack: Vec<&egui::Shape> = output.shapes.iter().map(|c| &c.shape).collect();
-			while let Some(shape) = stack.pop() {
-				match shape {
-					egui::Shape::Text(text)
-						if text.galley.job.text.contains(':') && text.pos.x > card.center().x =>
-					{
-						time_left =
-							Some(time_left.map_or(text.pos.x, |prev: f32| prev.min(text.pos.x)));
-					}
-					egui::Shape::Vec(shapes) => stack.extend(shapes.iter()),
-					_ => {}
-				}
-			}
-			output.drop_without_applying_deltas();
-			(card, time_left)
+				|ui| {
+					let _ = audio.show(ui, &message, &file);
+				},
+			)
+			.drop_without_applying_deltas();
+			audio
+				.waveform_rect
+				.expect("voice message lays out a waveform")
 		};
-		let (card, time_left) = frame(&mut audio, Vec::new());
-		// Border (1) + padding (12) + play button (34) + spacing (10), ending before the inline timestamp.
-		let (left, right) = (
-			card.left() + 57.0,
-			time_left.map_or(card.right() - 51.0, |x| x - 10.0),
-		);
-		let at = |fraction: f32| egui::pos2(left + (right - left) * fraction, card.top() + 26.0);
+		// Click the waveform's real laid-out bounds instead of re-deriving the card geometry.
+		let bounds = frame(&mut audio, Vec::new());
+		let (left, right) = (bounds.left(), bounds.right());
+		let at = |fraction: f32| egui::pos2(left + (right - left) * fraction, bounds.center().y);
 		let button = |pos, pressed| egui::Event::PointerButton {
 			pos,
 			button: egui::PointerButton::Primary,
