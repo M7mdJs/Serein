@@ -1262,8 +1262,7 @@ impl SearchUi {
 							);
 						}
 						let mut previous = None;
-						for index in 0..page.hits.len() {
-							let hit = &page.hits[index];
+						for hit in &page.hits {
 							// Consecutive hits from one channel share its heading, as in Discord.
 							if previous != Some(hit.channel) {
 								if previous.is_some() {
