@@ -229,6 +229,8 @@ impl MessagingUi {
 		commands: &mut Vec<Command>,
 	) {
 		let colors = design::palette(ui);
+		// Back frame layers sit behind the card; the effect and front layers cover it, as in the profile card.
+		let frame_back = ui.painter().add(egui::Shape::Noop);
 		let (banner, _) =
 			ui.allocate_exact_size(vec2(ui.available_width(), 64.0), egui::Sense::hover());
 		let corner = egui::CornerRadius {
@@ -257,7 +259,11 @@ impl MessagingUi {
 				.circle_filled(avatar.center(), 42.0, colors.raised);
 			ui.scope_builder(egui::UiBuilder::new().max_rect(avatar), |ui| {
 				self.avatars.with_avatar_animation(true, |avatars| {
-					avatars.show(ui, user, 72.0, state.demo)
+					if let Some(profile) = &state.own_profile.data {
+						avatars.show_profile_avatar(ui, profile, 72.0, state.demo)
+					} else {
+						avatars.show(ui, user, 72.0, state.demo)
+					}
 				});
 			});
 			// Same 6 px ring as the avatar, so the dot is cut out of the banner alike.
@@ -350,6 +356,22 @@ impl MessagingUi {
 				self.account_custom_status_row(ui);
 				self.account_switcher(ui, state);
 			});
+		// The equipped effect and frame, drawn over the whole popout like the profile card.
+		if let Some(profile) = &state.own_profile.data {
+			let card = egui::Rect::from_min_max(
+				banner.left_top(),
+				egui::pos2(banner.right(), ui.min_rect().bottom()),
+			);
+			profiles::paint_collectibles(
+				ui,
+				&mut self.avatars,
+				profile,
+				card,
+				frame_back,
+				(false, None),
+				state.demo,
+			);
+		}
 	}
 
 	/// Other accounts remembered on this device, plus a row to remember one more.
@@ -557,12 +579,27 @@ impl MessagingUi {
 					.unwrap_or_else(|| crate::i18n::translate("your-account"));
 				ui.horizontal_wrapped(|ui| {
 					ui.spacing_mut().item_spacing.x = 6.0;
-					ui.add(
-						egui::Label::new(
-							design::semibold(ui, &name, 20.0).color(colors.text_strong),
-						)
-						.wrap(),
-					);
+					if let Some(user) = state.user.as_ref() {
+						// A Nitro name style shows here as on the profile card; plain names stay neutral.
+						crate::name_styles::label(
+							ui,
+							crate::name_styles::style(profile.map_or(user, |p| &p.user)),
+							&name,
+							egui::FontId::new(20.0, design::semibold_family(ui.ctx())),
+							None,
+							colors.base,
+							colors.text_strong,
+							egui::Sense::hover(),
+							true,
+						);
+					} else {
+						ui.add(
+							egui::Label::new(
+								design::semibold(ui, &name, 20.0).color(colors.text_strong),
+							)
+							.wrap(),
+						);
+					}
 					if let Some(tag) = state
 						.user
 						.as_ref()

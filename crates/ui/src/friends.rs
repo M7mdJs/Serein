@@ -1110,7 +1110,12 @@ impl MessagingUi {
 													ui.spacing_mut().item_spacing.y = 6.0;
 													if let Some(activity) = entry.activities.first()
 													{
-														ui.horizontal(|ui| {
+														let now = std::time::SystemTime::now()
+															.duration_since(std::time::UNIX_EPOCH)
+															.unwrap_or_default()
+															.as_millis()
+															as u64;
+														ui.horizontal_top(|ui| {
 															ui.spacing_mut().item_spacing.x = 8.0;
 															if let Some(icon) = activity
 																.image
@@ -1120,7 +1125,7 @@ impl MessagingUi {
 																self.avatars.show_icon(
 																	ui,
 																	Some(icon.key()),
-																	30.0,
+																	40.0,
 																	state.demo,
 																	&activity.name,
 																);
@@ -1130,14 +1135,10 @@ impl MessagingUi {
 																	1.0;
 																let max_w =
 																	ui.available_width().max(24.0);
-																let primary = activity
-																	.details
-																	.as_deref()
-																	.filter(|s| !s.is_empty())
-																	.unwrap_or(&activity.name);
+																// Discord's order: the game, what they are doing, the party state, then the time.
 																composer_text::singleline_label(
 																	ui,
-																	primary,
+																	&activity.name,
 																	egui::FontId::new(
 																		13.0,
 																		design::semibold_family(
@@ -1148,24 +1149,47 @@ impl MessagingUi {
 																	max_w,
 																	egui::Sense::hover(),
 																);
-																if let Some(detail) = activity
-																	.state
-																	.as_deref()
-																	.filter(|s| !s.is_empty())
+																for text in [
+																	activity.details.as_deref(),
+																	activity.state.as_deref(),
+																]
+																.into_iter()
+																.flatten()
+																.filter(|text| !text.is_empty())
 																{
 																	composer_text::singleline_label(
 																		ui,
-																		detail,
-																		egui::FontId::proportional(
-																			12.0,
-																		),
+																		text,
+																		egui::FontId::proportional(12.0),
 																		colors.muted,
 																		max_w,
 																		egui::Sense::hover(),
+																	)
+																	.on_hover_text(text);
+																}
+																if let Some(elapsed) =
+																	profiles::activity_timer(
+																		activity.started_at,
+																		activity.ends_at,
+																		now,
+																	) {
+																	ui.label(
+																		RichText::new(elapsed)
+																			.monospace()
+																			.size(12.0)
+																			.color(colors.positive),
 																	);
 																}
 															});
 														});
+														if activity.ends_at.map_or(
+															activity.started_at.is_some(),
+															|end| end > now,
+														) {
+															ui.ctx().request_repaint_after(
+																std::time::Duration::from_secs(1),
+															);
+														}
 													}
 													if !entry.activities.is_empty()
 														&& entry.spot.is_some()
@@ -1445,7 +1469,19 @@ fn header_tab(
 	accent: bool,
 ) -> egui::Response {
 	let colors = design::palette(ui);
-	let font = egui::FontId::new(14.0, design::medium_family(ui.ctx()));
+	let font = egui::FontId::new(
+		14.0,
+		if accent && !selected {
+			design::ink_family(
+				ui,
+				design::Weight::Medium,
+				colors.accent_text,
+				colors.accent,
+			)
+		} else {
+			design::medium_family(ui.ctx())
+		},
+	);
 	let galley = ui
 		.painter()
 		.layout_no_wrap(title.to_owned(), font, Color32::WHITE);
