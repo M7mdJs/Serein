@@ -676,8 +676,7 @@ impl MessagingUi {
 						.button(crate::i18n::translate(
 							"account-menu-account-identity-card-reload-profile",
 						))
-						.clicked()
-						&& let Some(command) = state.load_own_profile()
+						.clicked() && let Some(command) = state.load_own_profile()
 					{
 						commands.push(command);
 					}
