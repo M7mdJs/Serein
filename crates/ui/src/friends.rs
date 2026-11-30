@@ -1122,13 +1122,42 @@ impl MessagingUi {
 																.as_ref()
 																.or(activity.small_image.as_ref())
 															{
-																self.avatars.show_icon(
-																	ui,
-																	Some(icon.key()),
-																	40.0,
-																	state.demo,
-																	&activity.name,
-																);
+																let artwork =
+																	self.avatars.show_icon(
+																		ui,
+																		Some(icon.key()),
+																		40.0,
+																		state.demo,
+																		&activity.name,
+																	);
+																// The small badge on the corner, as on the profile's activity card.
+																if activity.image.is_some()
+																	&& let Some(badge) =
+																		&activity.small_image
+																{
+																	let rect = egui::Rect::from_center_size(
+																														artwork.rect.right_bottom() - egui::Vec2::splat(4.0),
+																														egui::Vec2::splat(18.0),
+																													);
+																	ui.painter().circle_filled(
+																		rect.center(),
+																		10.0,
+																		colors.raised,
+																	);
+																	ui.scope_builder(
+																		egui::UiBuilder::new()
+																			.max_rect(rect),
+																		|ui| {
+																			self.avatars.show_icon(
+																				ui,
+																				Some(badge.key()),
+																				18.0,
+																				state.demo,
+																				"Activity badge",
+																			);
+																		},
+																	);
+																}
 															}
 															ui.vertical(|ui| {
 																ui.spacing_mut().item_spacing.y =

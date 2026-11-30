@@ -724,6 +724,27 @@ pub fn has_section_background(ui: &egui::Ui) -> bool {
 		})
 }
 
+/// Id of the flag that makes icon buttons hover with a see-through fill.
+const TRANSLUCENT_CONTROLS: &str = "translucent-controls";
+
+/// Marks the buttons drawn next, until switched off, as sitting over artwork such as a
+/// nameplate, so their hover fill must not cut it out.
+pub fn translucent_controls(ui: &egui::Ui, on: bool) {
+	ui.data_mut(|data| data.insert_temp(egui::Id::new(TRANSLUCENT_CONTROLS), on));
+}
+
+/// The fill under a hovered icon button: solid, or see-through over artwork.
+pub fn control_hover(ui: &egui::Ui, hover: Color32) -> Color32 {
+	let over_art = ui
+		.data(|data| data.get_temp::<bool>(egui::Id::new(TRANSLUCENT_CONTROLS)))
+		.unwrap_or(false);
+	if over_art {
+		hover.gamma_multiply(0.55)
+	} else {
+		hover
+	}
+}
+
 /// Keep large hover rows translucent over a shared background image.
 pub fn row_highlight(ui: &egui::Ui, color: Color32, strength: f32) -> Color32 {
 	if has_section_background(ui) {

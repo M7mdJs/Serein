@@ -2900,7 +2900,9 @@ impl MessagingUi {
 						ui.horizontal(|ui| {
 							ui.spacing_mut().item_spacing.x = 8.0;
 							if let Some(user) = &state.user {
-								let avatar = self.avatars.show(ui, user, 32.0, state.demo);
+								let avatar = self.avatars.with_avatar_animation(true, |avatars| {
+									avatars.show(ui, user, 32.0, state.demo)
+								});
 								avatar_rect = Some(avatar.rect);
 								avatar_focused = avatar.has_focus();
 								avatar.widget_info(|| {
@@ -2939,6 +2941,7 @@ impl MessagingUi {
 								egui::Layout::right_to_left(egui::Align::Center),
 								|ui| {
 									ui.spacing_mut().item_spacing.x = 2.0;
+									design::translucent_controls(ui, true);
 									let settings = icons::button(
 										ui,
 										icons::Icon::Gear,
@@ -2952,6 +2955,7 @@ impl MessagingUi {
 									self.mute_toggle_with_settings(ui, state, commands, true);
 									ui.add_space(4.0);
 									self.mute_toggle_with_settings(ui, state, commands, false);
+									design::translucent_controls(ui, false);
 									ui.with_layout(
 										egui::Layout::left_to_right(egui::Align::Center),
 										|ui| {

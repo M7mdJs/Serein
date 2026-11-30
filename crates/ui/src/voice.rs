@@ -3491,7 +3491,8 @@ impl MessagingUi {
 			let (rect, response) =
 				ui.allocate_exact_size(egui::Vec2::splat(size), egui::Sense::click());
 			if response.hovered() || response.has_focus() {
-				ui.painter().rect_filled(rect, 6, colors.hover);
+				ui.painter()
+					.rect_filled(rect, 6, design::control_hover(ui, colors.hover));
 			}
 			crate::icons::paint(
 				ui.painter(),
@@ -3537,7 +3538,8 @@ impl MessagingUi {
 				let (rect, response) =
 					ui.allocate_exact_size(egui::Vec2::splat(size), egui::Sense::click());
 				if response.hovered() || response.has_focus() {
-					ui.painter().rect_filled(rect, 6, colors.hover);
+					ui.painter()
+						.rect_filled(rect, 6, design::control_hover(ui, colors.hover));
 				}
 				let icon = Self::mute_toggle_icon(deafen, active, ptm);
 				let color = if !enabled {

@@ -520,7 +520,8 @@ fn button_with_tooltip(
 	let colors = design::palette(ui);
 	let (rect, response) = ui.allocate_exact_size(Vec2::splat(size), Sense::click());
 	if response.hovered() || response.has_focus() {
-		ui.painter().rect_filled(rect, 6, colors.hover);
+		ui.painter()
+			.rect_filled(rect, 6, design::control_hover(ui, colors.hover));
 	}
 	let color = if !ui.is_enabled() {
 		colors.muted.gamma_multiply(0.5)
