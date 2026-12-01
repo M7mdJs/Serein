@@ -730,13 +730,13 @@ const TRANSLUCENT_CONTROLS: &str = "translucent-controls";
 /// Marks the buttons drawn next, until switched off, as sitting over artwork such as a
 /// nameplate, so their hover fill must not cut it out.
 pub fn translucent_controls(ui: &egui::Ui, on: bool) {
-	ui.data_mut(|data| data.insert_temp(egui::Id::new(TRANSLUCENT_CONTROLS), on));
+	ui.data_mut(|data| data.insert_temp(egui::Id::unique(TRANSLUCENT_CONTROLS), on));
 }
 
 /// The fill under a hovered icon button: solid, or see-through over artwork.
 pub fn control_hover(ui: &egui::Ui, hover: Color32) -> Color32 {
 	let over_art = ui
-		.data(|data| data.get_temp::<bool>(egui::Id::new(TRANSLUCENT_CONTROLS)))
+		.data(|data| data.get_temp::<bool>(egui::Id::unique(TRANSLUCENT_CONTROLS)))
 		.unwrap_or(false);
 	if over_art {
 		hover.gamma_multiply(0.55)
