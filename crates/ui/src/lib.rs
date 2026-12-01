@@ -2982,7 +2982,7 @@ impl MessagingUi {
 															&name,
 															egui::FontId::new(
 																14.0,
-																design::medium_family(ui.ctx()),
+																egui::FontFamily::Proportional,
 															),
 															None,
 															card_fill,
