@@ -75,7 +75,8 @@ impl DiscordApi {
 		let bytes = self
 			.request_limited(Method::GET, &path, None, profile::MAX_PROFILE_WIRE)
 			.await?;
-		let saved = profile::decode_profile(&bytes, None, false).map_err(|_| Failure::Protocol)?;
+		let mut saved =
+			profile::decode_profile(&bytes, None, false).map_err(|_| Failure::Protocol)?;
 		if saved.user.id != user || saved.limited || saved.guild.is_some() {
 			return Err(Failure::ProtocolAt(
 				"Full account profile is unavailable; reload before editing",
@@ -102,6 +103,21 @@ impl DiscordApi {
 			return Err(Failure::ProtocolAt(
 				"Profile changes were not confirmed; reload before retrying",
 			));
+		}
+		// The account menu shows the equipped effect and frame like any other profile.
+		if let Ok(result) = tokio::time::timeout(
+			super::PROFILE_EXTRAS,
+			self.load_profile_collectibles(saved.effect_sku, saved.frame_sku),
+		)
+		.await
+		{
+			let (effect, frame) = result?;
+			saved.effect = effect.map(Box::new);
+			saved.frame = frame.map(Box::new);
+			if !saved.valid() {
+				saved.effect = None;
+				saved.frame = None;
+			}
 		}
 		Ok(Box::new(saved))
 	}
