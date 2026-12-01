@@ -2874,10 +2874,14 @@ impl MessagingUi {
 					divider(ui);
 				}
 				// Reserved before the avatar so the identity hover fill stays behind it.
+				let identity_id = egui::Id::unique("account-identity-height");
 				if let Some(user) = &state.user {
+					let height = ui
+						.data(|data| data.get_temp::<f32>(identity_id))
+						.unwrap_or(44.0);
 					let row_rect = egui::Rect::from_min_size(
 						ui.cursor().min,
-						egui::vec2(ui.available_width(), 44.0),
+						egui::vec2(ui.available_width(), height),
 					);
 					self.avatars.paint_nameplate(
 						ui,
@@ -2893,7 +2897,7 @@ impl MessagingUi {
 				let mut identity_hover = None;
 				let mut avatar_rect = None;
 				let mut avatar_focused = false;
-				egui::Frame::new()
+				let identity = egui::Frame::new()
 					.inner_margin(egui::Margin::symmetric(8, 6))
 					.show(ui, |ui| {
 						ui.set_width(ui.available_width());
@@ -3117,6 +3121,12 @@ impl MessagingUi {
 							);
 						});
 					});
+				// The nameplate fills the whole identity row, so keep its height for the next frame.
+				let measured = identity.response.rect.height();
+				if ui.data(|data| data.get_temp::<f32>(identity_id)) != Some(measured) {
+					ui.data_mut(|data| data.insert_temp(identity_id, measured));
+					ui.ctx().request_repaint();
+				}
 				if let Some((rect, focused)) = identity_hover
 					&& (focused || ui.rect_contains_pointer(rect))
 				{
