@@ -540,10 +540,16 @@ impl MessagingUi {
 		{
 			commands.push(command);
 		}
-		if let Some((guild, channel)) = active_join
-			&& let Err(reason) = self.join_from_profile(state, guild, channel, commands)
-		{
-			self.toasts.push(design::Level::Error, reason);
+		match active_join {
+			Some(VoiceAction::Join(guild, channel)) => {
+				if let Err(reason) = self.join_from_profile(state, guild, channel, commands) {
+					self.toasts.push(design::Level::Error, reason);
+				}
+			}
+			Some(VoiceAction::Open(guild, channel)) => {
+				self.open_voice_channel(state, guild, channel, commands);
+			}
+			None => {}
 		}
 	}
 
@@ -886,7 +892,7 @@ impl MessagingUi {
 		&mut self,
 		ui: &mut egui::Ui,
 		state: &State,
-	) -> (Option<model::Id>, Option<(model::Id, model::Id)>) {
+	) -> (Option<model::Id>, Option<VoiceAction>) {
 		let colors = design::palette(ui);
 		let language = self.language;
 		let active = active_friend_cards(state, self.calls_unavailable(state));
@@ -1302,10 +1308,31 @@ impl MessagingUi {
 																)
 																.clicked()
 														{
-															join_voice = Some((
+															join_voice = Some(VoiceAction::Open(
 																spot.guild.id,
 																spot.channel.id,
 															));
+														}
+														if can_join {
+															ui.add_space(4.0);
+															if ui
+																.add(egui::Button::new(
+																	RichText::new(language.text(
+																		"invites-show-join-voice",
+																	))
+																	.size(12.0),
+																))
+																.on_hover_cursor(
+																	egui::CursorIcon::PointingHand,
+																)
+																.clicked()
+															{
+																join_voice =
+																	Some(VoiceAction::Join(
+																		spot.guild.id,
+																		spot.channel.id,
+																	));
+															}
 														}
 
 														// The people in the room: avatars, then their names, with a count for a bigger crowd.
@@ -1378,6 +1405,13 @@ impl MessagingUi {
 			});
 		(selected_dm, join_voice)
 	}
+}
+
+/// What a click on the voice room of an Active Now card asks for: open the room in its server,
+/// or join the call.
+enum VoiceAction {
+	Join(model::Id, model::Id),
+	Open(model::Id, model::Id),
 }
 
 struct ActiveFriend<'a> {

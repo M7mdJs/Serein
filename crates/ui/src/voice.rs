@@ -2434,7 +2434,7 @@ impl MessagingUi {
 		Ok(())
 	}
 
-	fn open_voice_channel(
+	pub(crate) fn open_voice_channel(
 		&mut self,
 		state: &mut State,
 		guild: Id,
