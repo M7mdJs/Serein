@@ -1287,13 +1287,9 @@ impl MessagingUi {
 																"active-voice-join",
 																spot.channel.id.0,
 															)),
-															if can_join {
-																egui::Sense::click()
-															} else {
-																egui::Sense::hover()
-															},
+															egui::Sense::click(),
 														);
-														if can_join && click.hovered() {
+														if click.hovered() {
 															ui.painter().rect_stroke(
 																row.response.rect.expand(2.0),
 																6,
@@ -1301,45 +1297,13 @@ impl MessagingUi {
 																egui::StrokeKind::Inside,
 															);
 														}
-														if can_join
-															&& click
-																.on_hover_cursor(
-																	egui::CursorIcon::PointingHand,
-																)
-																.clicked()
-														{
-															join_voice = Some(VoiceAction::Open(
-																spot.guild.id,
-																spot.channel.id,
-															));
-														}
-														if can_join {
-															ui.add_space(4.0);
-															if ui
-																.add(egui::Button::new(
-																	RichText::new(language.text(
-																		"invites-show-join-voice",
-																	))
-																	.size(12.0),
-																))
-																.on_hover_cursor(
-																	egui::CursorIcon::PointingHand,
-																)
-																.clicked()
-															{
-																join_voice =
-																	Some(VoiceAction::Join(
-																		spot.guild.id,
-																		spot.channel.id,
-																	));
-															}
-														}
-
-														// The people in the room: avatars, then their names, with a count for a bigger crowd.
-														ui.add_space(6.0);
-														ui.horizontal(|ui| {
-															ui.spacing_mut().item_spacing.x = 4.0;
-															let mut names = Vec::new();
+														// The room opens a small menu: who is in it, and a button to join.
+														let click = click.on_hover_cursor(
+															egui::CursorIcon::PointingHand,
+														);
+														egui::Popup::menu(&click).show(|ui| {
+															ui.set_min_width(220.0);
+															ui.spacing_mut().item_spacing.y = 6.0;
 															for roster in &spot.shown {
 																let (member, name) = if roster
 																	.participant
@@ -1357,32 +1321,65 @@ impl MessagingUi {
 																		state, roster,
 																	)
 																};
-																names.push(name);
-																if let Some(member) = member {
-																	self.avatars.show_quiet(
-																		ui, member, 22.0,
-																		state.demo,
-																	);
-																}
+																ui.horizontal(|ui| {
+																	ui.spacing_mut().item_spacing.x = 8.0;
+																	if let Some(member) = member {
+																		self.avatars.show_quiet(
+																			ui, member, 24.0,
+																			state.demo,
+																		);
+																	}
+																	ui.label(name);
+																});
 															}
-															let more = spot
-																.count
-																.saturating_sub(spot.shown.len());
-															let mut label = names.join(", ");
+															let more = spot.count.saturating_sub(spot.shown.len());
 															if more > 0 {
-																label
-																	.push_str(&format!(" +{more}"));
+																ui.label(
+																	RichText::new(format!(
+																		"+{more}"
+																	))
+																	.color(colors.muted),
+																);
 															}
-															let max_w =
-																ui.available_width().max(24.0);
-															composer_text::singleline_label(
-																ui,
-																&label,
-																egui::FontId::proportional(11.5),
-																colors.muted,
-																max_w,
-																egui::Sense::hover(),
-															);
+															ui.separator();
+															let width = ui.available_width();
+															if ui
+																.add_sized(
+																	[width, 30.0],
+																	egui::Button::new(
+																		language.text(
+																			"voice-frame-open-voice",
+																		),
+																	),
+																)
+																.clicked()
+															{
+																join_voice =
+																	Some(VoiceAction::Open(
+																		spot.guild.id,
+																		spot.channel.id,
+																	));
+																ui.close();
+															}
+															if can_join
+																&& ui
+																	.add_sized(
+																		[width, 30.0],
+																		egui::Button::new(
+																			language.text(
+																				"invites-show-join-voice",
+																			),
+																		),
+																	)
+																	.clicked()
+															{
+																join_voice =
+																	Some(VoiceAction::Join(
+																		spot.guild.id,
+																		spot.channel.id,
+																	));
+																ui.close();
+															}
 														});
 													}
 												});

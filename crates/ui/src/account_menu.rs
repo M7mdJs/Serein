@@ -231,6 +231,8 @@ impl MessagingUi {
 		commands: &mut Vec<Command>,
 	) {
 		let colors = design::palette(ui);
+		// Hovered rows stay see-through so the frame and nameplate behind them are not cut out.
+		ui.visuals_mut().widgets.hovered.weak_bg_fill = colors.hover.gamma_multiply(0.55);
 		// Back frame layers sit behind the card; the effect and front layers cover it, as in the profile card.
 		let frame_back = ui.painter().add(egui::Shape::Noop);
 		let (banner, _) =
@@ -373,6 +375,10 @@ impl MessagingUi {
 				(false, None),
 				state.demo,
 			);
+			// Leave room for the frame's lower garland, so it stays inside the popout.
+			if let Some(frame) = profile.frame.as_deref().filter(|_| self.avatars.cosmetics.frames) {
+				ui.add_space(frame.overflow(card.width())[1]);
+			}
 		}
 	}
 
@@ -463,7 +469,8 @@ impl MessagingUi {
 		);
 		let over_bin = ui.rect_contains_pointer(bin);
 		if ui.rect_contains_pointer(rect) {
-			ui.painter().rect_filled(rect, 6, colors.hover);
+			ui.painter()
+				.rect_filled(rect, 6, colors.hover.gamma_multiply(0.55));
 		}
 		ui.scope_builder(egui::UiBuilder::new().max_rect(avatar), |ui| {
 			self.avatars.show_plain(ui, &user, 32.0, demo);
