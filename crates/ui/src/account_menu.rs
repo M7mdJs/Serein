@@ -578,15 +578,6 @@ impl MessagingUi {
 			.inner_margin(12)
 			.show(ui, |ui| {
 				ui.set_width(ui.available_width());
-				if let Some(user) = &state.user {
-					let bg_rect = ui.max_rect().expand(12.0);
-					self.avatars
-						.paint_nameplate(ui, user, bg_rect, 8, false, false, state.demo);
-					// The card is tall, so the nameplate's own scrim fades out before the text ends.
-					ui.painter()
-						.with_clip_rect(bg_rect.intersect(ui.clip_rect()))
-						.rect_filled(bg_rect, 8, colors.base.gamma_multiply(0.6));
-				}
 				ui.spacing_mut().item_spacing.y = 2.0;
 				let profile = state.own_profile.data.as_ref();
 				let name = profile
