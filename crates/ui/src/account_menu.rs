@@ -376,7 +376,11 @@ impl MessagingUi {
 				state.demo,
 			);
 			// Leave room for the frame's lower garland, so it stays inside the popout.
-			if let Some(frame) = profile.frame.as_deref().filter(|_| self.avatars.cosmetics.frames) {
+			if let Some(frame) = profile
+				.frame
+				.as_deref()
+				.filter(|_| self.avatars.cosmetics.frames)
+			{
 				ui.add_space(frame.overflow(card.width())[1]);
 			}
 		}

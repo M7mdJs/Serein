@@ -1322,7 +1322,9 @@ impl MessagingUi {
 																	)
 																};
 																ui.horizontal(|ui| {
-																	ui.spacing_mut().item_spacing.x = 8.0;
+																	ui.spacing_mut()
+																		.item_spacing
+																		.x = 8.0;
 																	if let Some(member) = member {
 																		self.avatars.show_quiet(
 																			ui, member, 24.0,
@@ -1332,7 +1334,9 @@ impl MessagingUi {
 																	ui.label(name);
 																});
 															}
-															let more = spot.count.saturating_sub(spot.shown.len());
+															let more = spot
+																.count
+																.saturating_sub(spot.shown.len());
 															if more > 0 {
 																ui.label(
 																	RichText::new(format!(
