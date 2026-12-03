@@ -2053,11 +2053,12 @@ impl MessagingUi {
 				None
 			}
 			Action::MarkChannelRead => {
-				commands.extend(
-					state
-						.selected
-						.and_then(|channel| state.prepare_mark_channel_read(channel)),
-				);
+				if let Some(channel) = state.selected {
+					if let Some(command) = state.prepare_mark_channel_read(channel) {
+						commands.push(command);
+					}
+					ctx.request_repaint();
+				}
 				None
 			}
 			Action::OpenEmojiPicker if composer_open => {
@@ -6009,15 +6010,17 @@ impl MessagingUi {
 		{
 			commands.push(command);
 		}
-		if let Some(guild) = self.server_menu.mark_read_requested.take()
-			&& let Some(command) = state.prepare_mark_guild_read(guild)
-		{
-			commands.push(command);
+		if let Some(guild) = self.server_menu.mark_read_requested.take() {
+			if let Some(command) = state.prepare_mark_guild_read(guild) {
+				commands.push(command);
+			}
+			ctx.request_repaint();
 		}
-		if std::mem::take(&mut self.server_menu.mark_all_read_requested)
-			&& let Some(command) = state.prepare_mark_all_read()
-		{
-			commands.push(command);
+		if std::mem::take(&mut self.server_menu.mark_all_read_requested) {
+			if let Some(command) = state.prepare_mark_all_read() {
+				commands.push(command);
+			}
+			ctx.request_repaint();
 		}
 		if let Some(command) = state.continue_mark_all_read() {
 			commands.push(command);
